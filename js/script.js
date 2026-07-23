@@ -1,5 +1,7 @@
 (function () {
   var modal = document.getElementById("offer-modal");
+  if (!modal) return; // this page has no offer cards/modal (e.g. subpages) — nothing to do
+
   var titleEl = document.getElementById("modal-title");
   var statusEl = document.getElementById("modal-status");
   var discountEl = document.getElementById("modal-discount");
