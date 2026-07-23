@@ -59,12 +59,40 @@
   copyBtn.addEventListener("click", function () {
     var text = codeEl.textContent;
     if (!text) return;
-    navigator.clipboard.writeText(text).then(function () {
-      var original = copyBtn.textContent;
+
+    function showCopied() {
+      var original = copyBtn.getAttribute("data-original-label") || copyBtn.textContent;
+      copyBtn.setAttribute("data-original-label", original);
       copyBtn.textContent = "Copied";
+      copyBtn.disabled = true;
       setTimeout(function () {
         copyBtn.textContent = original;
-      }, 1500);
-    });
+        copyBtn.disabled = false;
+      }, 2000);
+    }
+
+    function legacyCopy() {
+      var ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.top = "-1000px";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      try {
+        document.execCommand("copy");
+      } catch (e) {
+        /* no-op: nothing more we can do */
+      }
+      document.body.removeChild(ta);
+      showCopied();
+    }
+
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(showCopied).catch(legacyCopy);
+    } else {
+      legacyCopy();
+    }
   });
 })();
