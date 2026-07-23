@@ -1,0 +1,47 @@
+name: IndexNow ping (changed pages only)
+
+on:
+  push:
+    branches: [ main ]
+
+jobs:
+  indexnow:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Find changed HTML pages
+        id: changed
+        run: |
+          BEFORE="${{ github.event.before }}"
+          AFTER="${{ github.sha }}"
+          if [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then
+            FILES=$(git diff --name-only --diff-filter=ACM HEAD~1 HEAD -- '*.html' 2>/dev/null || git ls-files '*.html')
+          else
+            FILES=$(git diff --name-only --diff-filter=ACM "$BEFORE" "$AFTER" -- '*.html')
+          fi
+          echo "$FILES"
+          {
+            echo "urls<<EOF"
+            for f in $FILES; do
+              url="https://gtyourguidescoupons.us/${f%index.html}"
+              url="${url%/index.html}"
+              echo "$url"
+            done
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Ping IndexNow for changed pages
+        if: steps.changed.outputs.urls != ''
+        env:
+          URLS: ${{ steps.changed.outputs.urls }}
+        run: |
+          KEY="f6b35d08dc567d0c8e20f122fe383d06"
+          while IFS= read -r url; do
+            [ -z "$url" ] && continue
+            echo "Pinging IndexNow for: $url"
+            curl -s -o /dev/null -w "%{http_code}\n" "https://api.indexnow.org/indexnow?url=${url}&key=${KEY}"
+          done <<< "$URLS"
